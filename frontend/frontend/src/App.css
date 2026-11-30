@@ -13,7 +13,8 @@
 
 .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font: 700 19px/1 var(--heading); letter-spacing: -0.02em; }
 .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--green); color: white; box-shadow: 0 6px 15px rgba(21, 90, 68, 0.2); }
-.brand-mark svg { width: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* React topic: Style the image rendered from the imported asset. */
+.brand-mark img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .environment { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .environment i { width: 7px; height: 7px; border-radius: 50%; background: #51a37a; box-shadow: 0 0 0 4px #e1f1e8; }
 
@@ -50,7 +51,7 @@
 .submit-button { width: 100%; height: 50px; margin-top: 18px; border: 0; border-radius: 10px; background: var(--green); color: white; font: 700 14px/1 var(--sans); cursor: pointer; box-shadow: 0 8px 18px rgba(21, 90, 68, 0.17); transition: 150ms ease; }
 .submit-button:hover:not(:disabled) { background: #104d3a; transform: translateY(-1px); }
 .submit-button:disabled { background: #cbd3d0; box-shadow: none; cursor: not-allowed; }
-.submit-button:focus-visible, .remove-file:focus-visible, .download-link:focus-visible, .drop-zone input:focus-visible + label { outline: 3px solid rgba(25, 105, 78, 0.25); outline-offset: 3px; }
+.submit-button:focus-visible, .remove-file:focus-visible, .drop-zone input:focus-visible + label { outline: 3px solid rgba(25, 105, 78, 0.25); outline-offset: 3px; }
 .spinner { width: 13px; height: 13px; margin-right: 8px; display: inline-block; vertical-align: -2px; border: 2px solid rgba(255,255,255,.45); border-top-color: white; border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -69,13 +70,39 @@
 .result dl div:last-child { border-right: 0; }
 .result dt { color: var(--muted); font-size: 11px; }
 .result dd { margin: 2px 0 0; color: var(--ink); font-size: 17px; font-weight: 750; }
-.download-link { margin-top: 14px; display: flex; justify-content: space-between; color: var(--green); font-size: 13px; font-weight: 700; text-decoration: none; }
-
 .format-note { margin-top: 26px; padding: 0 4px; display: flex; gap: 12px; color: var(--muted); }
 .format-note > svg { width: 19px; flex: 0 0 auto; margin-top: 2px; fill: none; stroke: #7c8983; stroke-width: 1.6; stroke-linecap: round; }
 .format-note strong { color: #46534d; font-size: 13px; }
 .format-note p { margin: 4px 0 0; font-size: 12px; line-height: 1.6; }
 .format-note code { padding: 2px 5px; border: 1px solid #dce3df; border-radius: 4px; background: #f4f7f5; color: #47544e; font: 11px var(--mono); }
+
+/* React topic: Style the reusable transaction table and its controlled form fields. */
+.transaction-review { width: min(1080px, calc(100% - 40px)); margin: 0 auto 80px; border: 1px solid var(--border); border-radius: 18px; background: white; }
+.review-header { padding: 24px; }
+.review-header h2 { margin: 0 0 16px; font: 700 24px/1.2 var(--heading); }
+.review-header p { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+.review-filters, .classification-editor fieldset { display: flex; flex-wrap: wrap; gap: 12px; }
+.review-filters label, .classification-editor label { display: grid; gap: 5px; font-size: 13px; font-weight: 650; }
+.review-filters input { width: min(280px, 100%); }
+.review-filters select, .review-filters input, .classification-editor input { min-height: 40px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: white; color: var(--ink); font: 400 14px var(--sans); }
+.transaction-scroll { overflow-x: auto; border-top: 1px solid var(--border); border-radius: 0 0 18px 18px; }
+.transaction-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+.transaction-table th, .transaction-table td { padding: 12px 16px; vertical-align: middle; }
+.transaction-table th { background: #f6f9f7; font-size: 12px; white-space: nowrap; }
+.transaction-table tbody tr + tr { border-top: 1px solid var(--border); }
+.transaction-table td:nth-child(2) { min-width: 180px; overflow-wrap: anywhere; }
+.transaction-table td time { white-space: nowrap; }
+.transaction-table .transaction-amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.transaction-empty { margin: 0; padding: 22px 24px; border-top: 1px solid var(--border); color: var(--muted); }
+.classification-editor { margin: 0 24px 20px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--green-soft); }
+.classification-editor h3 { margin: 0 0 12px; font-size: 15px; overflow-wrap: anywhere; }
+.classification-editor fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.classification-editor label { flex: 1 1 200px; min-width: 0; }
+.classification-editor input { min-width: 0; }
+.classification-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.transaction-button { padding: 7px 11px; border: 1px solid var(--border); border-radius: 7px; background: white; color: var(--green); font-size: 13px; font-weight: 700; cursor: pointer; }
+.transaction-button:disabled { opacity: 0.55; cursor: not-allowed; }
+.save-classification { border-color: var(--green); background: var(--green); color: white; }
 
 @media (max-width: 600px) {
   .topbar { height: 62px; padding: 0 20px; }

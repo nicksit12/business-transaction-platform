@@ -4,7 +4,7 @@ from pathlib import Path
 
 from app.db.models import Statement
 from app.services.csv_reader import CSVReader
-from app.services.csv_writer import CSVWriter
+from app.services.csv_writer import write_transactions
 from app.services.merchant_classifier import MerchantClassifier
 
 
@@ -18,7 +18,8 @@ def test_csv_to_database_to_output(session):
     session.flush()
 
     output = StringIO()
-    CSVWriter().write(transactions, output)
+    # React topic: CSV export remains available alongside the transaction table.
+    write_transactions(transactions, output)
     rows = list(csv.DictReader(StringIO(output.getvalue())))
 
     assert len(rows) == 20
