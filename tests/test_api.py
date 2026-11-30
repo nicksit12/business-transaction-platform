@@ -3,7 +3,7 @@ from io import StringIO
 
 from sqlalchemy import select
 
-from app.db.models import Merchant
+from app.db.models import Merchant, Transaction
 
 
 def test_statement_upload_classifies_and_persists(client):
@@ -22,6 +22,49 @@ def test_statement_upload_classifies_and_persists(client):
     assert body["transaction_count"] == 2
     assert body["classified_count"] == 1
     assert body["unclassified_count"] == 1
+    # TypeScript topic: Protect the transaction array and nullable names in the upload response.
+    classified, unclassified = body["transactions"]
+    assert classified["merchant"] == "Starbucks"
+    assert classified["category"] == "Coffee"
+    assert unclassified["merchant"] is None
+    assert unclassified["category"] is None
+    assert unclassified["amount"] == "-10.00"
+
+
+def test_classify_statement_transaction_from_grid(client, session):
+    upload = client.post(
+        "/statements/upload",
+        files={
+            "file": (
+                "statement.csv",
+                "description,transaction_date,amount\nLOCAL MYSTERY SHOP,2026-08-02,-10.00\n",
+                "text/csv",
+            )
+        },
+    ).json()
+    transaction = upload["transactions"][0]
+    route = f"/statements/{upload['statement_id']}/transactions/{transaction['id']}"
+    classification = {"merchant": "Local Mystery Shop", "category": "Office"}
+
+    assert client.patch(route, json={**classification, "merchant": "  "}).status_code == 422
+    assert client.patch(
+        f"/statements/{upload['statement_id'] + 1}/transactions/{transaction['id']}",
+        json=classification,
+    ).status_code == 404
+
+    # React topic: The save response has the same row shape as the table's current state.
+    response = client.patch(route, json=classification)
+    assert response.status_code == 200
+    assert response.json() == {
+        **transaction,
+        **classification,
+        "classification_status": "manually_classified",
+    }
+
+    session.expire_all()
+    saved = session.get(Transaction, transaction["id"])
+    assert saved.merchant.canonical_name == "Local Mystery Shop"
+    assert saved.category.name == "Office"
 
 
 def test_output_contains_only_unclassified_and_can_be_reuploaded(client):

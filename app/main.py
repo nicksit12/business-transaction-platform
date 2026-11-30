@@ -1,9 +1,12 @@
 import csv
 import hashlib
 from io import StringIO
+from typing import Annotated
 
 from fastapi import Depends, FastAPI, File, HTTPException, Response, UploadFile
+from pydantic import BaseModel, StringConstraints
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.base import Base
@@ -12,7 +15,7 @@ from app.db.models import Category, Merchant, MerchantAlias, Statement, Transact
 from app.db.session import engine
 from app.scripts.seed_merchants import seed_merchants
 from app.services.csv_reader import CSVImportError, CSVReader
-from app.services.csv_writer import CSVWriter
+from app.services.csv_writer import write_transactions
 from app.services.merchant_classifier import MerchantClassifier, normalize_description
 
 
@@ -37,6 +40,19 @@ def read_upload(content: bytes) -> StringIO:
         return StringIO(content.decode("utf-8-sig"))
     except UnicodeDecodeError as error:
         raise HTTPException(status_code=400, detail="The CSV must use UTF-8 encoding.") from error
+
+
+# TypeScript topic: The API payload maps to the Transaction type in the grid.
+def transaction_payload(transaction: Transaction) -> dict:
+    return {
+        "id": transaction.id,
+        "transaction_date": transaction.transaction_date,
+        "description": transaction.description,
+        "amount": format(transaction.amount, ".2f"),
+        "merchant": transaction.merchant.canonical_name if transaction.merchant else None,
+        "category": transaction.category.name if transaction.category else None,
+        "classification_status": transaction.classification_status,
+    }
 
 
 @app.post("/statements/upload", status_code=201)
@@ -84,6 +100,8 @@ async def upload_statement(
         "unclassified_count": unclassified_count,
         "unclassified_output": f"/statements/{statement.id}/output",
         "reclassification_upload": f"/statements/{statement.id}/reclassify",
+        # TypeScript topic: Typed arrays carry the imported rows to React.
+        "transactions": [transaction_payload(transaction) for transaction in transactions],
     }
 
 
@@ -107,7 +125,8 @@ def output_unclassified_statement(
 
     
     output = StringIO()
-    CSVWriter().write(list(transactions), output)
+    # React topic: The table renders JSON; this endpoint serves the legacy CSV API.
+    write_transactions(transactions, output)
     filename = f"statement-{statement_id}-unclassified.csv"
     return Response(
         content=output.getvalue(),
@@ -217,6 +236,50 @@ def reset_database():
     }
 
 
+# TypeScript topic: This body matches the ClassificationInput request type.
+class ClassificationInput(BaseModel):
+    merchant: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    ]
+    category: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+
+
+@app.patch("/statements/{statement_id}/transactions/{transaction_id}")
+def classify_statement_transaction(
+    statement_id: int,
+    transaction_id: int,
+    classification: ClassificationInput,
+    session: Session = Depends(get_session),
+):
+    transaction = session.scalar(
+        select(Transaction).where(
+            Transaction.id == transaction_id,
+            Transaction.statement_id == statement_id,
+        )
+    )
+    if transaction is None:
+        raise HTTPException(
+            status_code=404, detail="Transaction not found in this statement."
+        )
+
+    try:
+        apply_classification(
+            session, transaction, classification.merchant, classification.category
+        )
+        session.commit()
+    except IntegrityError as error:
+        session.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Merchant or category data changed while saving. Try again.",
+        ) from error
+
+    # React topic: Use the saved row to update component state after submission.
+    return transaction_payload(transaction)
+
+
 @app.post("/statements/{statement_id}/reclassify")
 async def reclassify_transactions(
     statement_id: int,
@@ -268,14 +331,8 @@ async def reclassify_transactions(
                 detail=f"Transaction {transaction_id} is not in statement {statement_id}.",
             )
 
-        category = get_or_create_category(session, category_name)
-        merchant = get_or_create_merchant(session, merchant_name, category)
-        get_or_create_alias(session, merchant, merchant_name)
-
-        transaction.merchant = merchant
-        transaction.category = category
-        transaction.classification_status = "manually_classified"
-        transaction.classification_confidence = 100.0
+        # React topic: The CSV route shares the grid form's classification rules.
+        apply_classification(session, transaction, merchant_name, category_name)
         updated_ids.append(transaction.id)
 
     session.commit()
@@ -284,6 +341,20 @@ async def reclassify_transactions(
         "updated_count": len(updated_ids),
         "updated_transaction_ids": updated_ids,
     }
+
+
+# React topic: The form and CSV upload persist classifications through the same logic.
+def apply_classification(
+    session: Session, transaction: Transaction, merchant_name: str, category_name: str
+) -> None:
+    category = get_or_create_category(session, category_name)
+    merchant = get_or_create_merchant(session, merchant_name, category)
+    get_or_create_alias(session, merchant, merchant_name)
+
+    transaction.merchant = merchant
+    transaction.category = category
+    transaction.classification_status = "manually_classified"
+    transaction.classification_confidence = 100.0
 
 
 def get_or_create_category(session: Session, name: str) -> Category:

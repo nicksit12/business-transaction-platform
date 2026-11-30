@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent } from 'react'
+// React and TypeScript topic: Import the child component and its type separately.
+import TransactionReview from './TransactionReview'
+import type { Transaction } from './TransactionReview'
+// TypeScript topic: Import the local image so Vite can resolve its URL.
+import brandLogo from './assets/BAQ.jpg'
 import './App.css'
 
+// TypeScript topic: The upload response includes a typed array of transaction rows.
 type UploadResult = {
   statement_id: number
-  filename: string
-  transaction_count: number
-  classified_count: number
-  unclassified_count: number
-  unclassified_output: string
+  transactions: Transaction[]
 }
 
 function formatBytes(bytes: number) {
@@ -25,11 +27,31 @@ function App() {
   const [error, setError] = useState('')
   const [result, setResult] = useState<UploadResult | null>(null)
 
+  // React topic: Derive summary counts from the same state that feeds the table.
+  const unclassifiedCount = result?.transactions.filter(
+    (transaction) => transaction.classification_status === 'unclassified',
+  ).length ?? 0
+
+  // React topic: Update the matching row immutably with a functional state setter.
+  const updateTransaction = (statementId: number, updatedTransaction: Transaction) => {
+    setResult((current) => {
+      if (current?.statement_id !== statementId) return current
+
+      return {
+        ...current,
+        transactions: current.transactions.map((transaction) =>
+          transaction.id === updatedTransaction.id ? updatedTransaction : transaction,
+        ),
+      }
+    })
+  }
+
   const chooseFile = (nextFile?: File) => {
+    // React topic: Guard file changes while the current upload is in progress.
+    if (!nextFile || isUploading) return
     setError('')
     setResult(null)
 
-    if (!nextFile) return
     if (!nextFile.name.toLowerCase().endsWith('.csv')) {
       setFile(null)
       setError('Please choose a CSV statement.')
@@ -95,9 +117,8 @@ function App() {
       <nav className="topbar" aria-label="Primary navigation">
         <a className="brand" href="/" aria-label="Ledger home">
           <span className="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <path d="M5 4.5h14v15H5zM9 8h6M9 12h6M9 16h3" />
-            </svg>
+            {/* React topic: Use the imported URL in a JSX attribute. */}
+            <img src={brandLogo} alt="" />
           </span>
           <span>Ledger</span>
         </a>
@@ -125,11 +146,13 @@ function App() {
             onDragLeave={() => setIsDragging(false)}
             onDrop={handleDrop}
           >
+            {/* React topic: Bind the file control's disabled state to upload state. */}
             <input
               ref={inputRef}
               id="statement-file"
               type="file"
               accept=".csv,text/csv"
+              disabled={isUploading}
               onChange={handleFileChange}
             />
 
@@ -144,7 +167,8 @@ function App() {
                   <strong>{file.name}</strong>
                   <span>{formatBytes(file.size)} · CSV document</span>
                 </div>
-                <button className="remove-file" type="button" onClick={clearFile} aria-label="Remove file">
+                {/* React topic: Disable the removal action during an upload. */}
+                <button className="remove-file" type="button" onClick={clearFile} disabled={isUploading} aria-label="Remove file">
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="m8 8 8 8M16 8l-8 8" />
                   </svg>
@@ -180,17 +204,12 @@ function App() {
                   <span>Statement #{result.statement_id} is ready to review.</span>
                 </div>
               </div>
+              {/* React topic: Render summary values derived from transaction state. */}
               <dl>
-                <div><dt>Transactions</dt><dd>{result.transaction_count}</dd></div>
-                <div><dt>Classified</dt><dd>{result.classified_count}</dd></div>
-                <div><dt>Needs review</dt><dd>{result.unclassified_count}</dd></div>
+                <div><dt>Transactions</dt><dd>{result.transactions.length}</dd></div>
+                <div><dt>Classified</dt><dd>{result.transactions.length - unclassifiedCount}</dd></div>
+                <div><dt>Needs review</dt><dd>{unclassifiedCount}</dd></div>
               </dl>
-              {result.unclassified_count > 0 && (
-                <a className="download-link" href={result.unclassified_output}>
-                  Download unclassified transactions
-                  <span aria-hidden="true">↓</span>
-                </a>
-              )}
             </section>
           )}
 
@@ -210,6 +229,15 @@ function App() {
           </div>
         </aside>
       </section>
+      {/* React topic: Conditionally render a child with typed props and a statement key. */}
+      {result && (
+        <TransactionReview
+          key={result.statement_id}
+          statementId={result.statement_id}
+          transactions={result.transactions}
+          onTransactionSaved={updateTransaction}
+        />
+      )}
     </main>
   )
 }
