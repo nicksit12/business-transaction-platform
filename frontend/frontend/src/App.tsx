@@ -112,6 +112,13 @@ function App() {
     }
   }
 
+  const categories = [...new Set(
+    result?.transactions 
+    .map((transaction) => transaction.category)
+    .filter((category): category is string => category !== null) ?? []
+  )
+]
+
   return (
     <main className="page-shell">
       <nav className="topbar" aria-label="Primary navigation">
@@ -230,13 +237,25 @@ function App() {
         </aside>
       </section>
       {/* React topic: Conditionally render a child with typed props and a statement key. */}
+
       {result && (
+        <>
+        <div className="category-list">
+          <h2> Categories </h2>
+
+          <ul> 
+              {categories.map((category) => (<li key={category}>{category} </li>))}
+          </ul>
+
+
+        </div>
         <TransactionReview
           key={result.statement_id}
           statementId={result.statement_id}
           transactions={result.transactions}
           onTransactionSaved={updateTransaction}
         />
+        </>
       )}
     </main>
   )
