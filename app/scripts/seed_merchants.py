@@ -15,7 +15,8 @@ from app.services.merchant_classifier import normalize_description
 FILE_MERCHANTS = Path(__file__).parents[1] / "data" / "merchants.json"
 
 def seed_merchants() -> None:
-    with open(FILE_MERCHANTS, encoding="utf-8") as file:
+    seed_path = FILE_MERCHANTS if FILE_MERCHANTS.is_file() else Path(__file__).with_name("demo_merchants.json")
+    with open(seed_path, encoding="utf-8") as file:
         merchant_data = json.load(file)
 
     with SessionLocal.begin() as session:
