@@ -9,7 +9,7 @@ from app.services.merchant_classifier import MerchantClassifier
 
 
 def test_csv_to_database_to_output(session):
-    path = Path(__file__).parent / "data_test" / "chase_account_statement_mock.csv"
+    path = Path(__file__).parent / "fixtures" / "chase_account_statement_mock.csv"
     statement = Statement(original_filename=path.name, file_hash="pipeline-test")
     transactions = CSVReader().read_path(path, statement)
 
