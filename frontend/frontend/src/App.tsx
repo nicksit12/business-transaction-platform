@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent, FormEvent } from 'react'
+// #RELEASE 3: Show the merchant lookup alongside statement uploads.
+import MerchantSpending from './MerchantSpending'
 // React and TypeScript topic: Import the child component and its type separately.
 import TransactionReview from './TransactionReview'
 import type { Transaction } from './TransactionReview'
@@ -235,6 +237,8 @@ function App() {
             <p><code>description</code>, <code>transaction_date</code>, and <code>amount</code>. Chase CSV exports are supported too.</p>
           </div>
         </aside>
+        {/* #RELEASE 3: The lookup is available before a statement is uploaded. */}
+        <MerchantSpending />
       </section>
       {/* React topic: Conditionally render a child with typed props and a statement key. */}
 
@@ -242,11 +246,9 @@ function App() {
         <>
         <div className="category-list">
           <h2> Categories </h2>
-
           <ul> 
               {categories.map((category) => (<li key={category}>{category} </li>))}
           </ul>
-
 
         </div>
         <TransactionReview

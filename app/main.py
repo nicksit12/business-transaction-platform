@@ -170,11 +170,8 @@ def get_current_categories(
 
 
 
-@app.get("/merchants/{merchant_name}/transactions")
-def get_merchant_transactions(
-    merchant_name: str,
-    session: Session = Depends(get_session),
-):
+#RELEASE 3: Share exact, case-insensitive name matching between merchant lookups.
+def merchant_name_filter(merchant_name: str):
     normalized_name = merchant_name.strip()
     if not normalized_name:
         raise HTTPException(
@@ -188,11 +185,35 @@ def get_merchant_transactions(
             detail="Merchant name must be 200 characters or fewer.",
         )
 
-    merchant = session.scalar(
-        select(Merchant).where(
-            func.lower(Merchant.canonical_name) == normalized_name.lower()
-        )
-    )
+    return func.lower(Merchant.canonical_name) == normalized_name.lower()
+
+
+#RELEASE 3: Aggregate linked transactions across every stored statement.
+@app.get("/merchants/spending")
+def get_merchant_spending(
+    merchant_name: str,
+    session: Session = Depends(get_session),
+):
+    name_filter = merchant_name_filter(merchant_name)
+    name, total = session.execute(
+        select(func.min(Merchant.canonical_name), func.sum(-Transaction.amount))
+        .outerjoin(Transaction, Transaction.merchant_id == Merchant.id)
+        .where(name_filter)
+    ).one()
+    if name is None:
+        raise HTTPException(status_code=404, detail="Merchant not found.")
+
+    # Statement amounts record purchases as negatives and credits as positives.
+    return {"merchant": name, "total_spent": format(total or 0, ".2f")}
+
+
+@app.get("/merchants/{merchant_name}/transactions")
+def get_merchant_transactions(
+    merchant_name: str,
+    session: Session = Depends(get_session),
+):
+    #RELEASE 3: Use the same name filter as the spending summary.
+    merchant = session.scalar(select(Merchant).where(merchant_name_filter(merchant_name)))
     if merchant is None:
         raise HTTPException(status_code=404, detail="Merchant not found.")
 

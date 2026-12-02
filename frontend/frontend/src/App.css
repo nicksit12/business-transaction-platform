@@ -76,6 +76,18 @@
 .format-note p { margin: 4px 0 0; font-size: 12px; line-height: 1.6; }
 .format-note code { padding: 2px 5px; border: 1px solid #dce3df; border-radius: 4px; background: #f4f7f5; color: #47544e; font: 11px var(--mono); }
 
+/* #RELEASE 3: Style the merchant spending form and total. */
+.merchant-spending { margin-top: 28px; }
+.merchant-spending h2 { margin: 0 0 16px; font: 700 24px/1.2 var(--heading); }
+.merchant-spending label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 650; }
+.merchant-spending input { width: 100%; min-height: 44px; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; background: white; color: var(--ink); }
+.merchant-spending input:focus-visible { outline: 3px solid rgba(25, 105, 78, 0.25); outline-offset: 3px; }
+.merchant-spending-total { overflow-wrap: anywhere; }
+.merchant-spending-total p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin: 5px 0 0; color: var(--muted); }
+.merchant-spending-total p strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.category-list { border: 1px solid  }
+
 /* React topic: Style the reusable transaction table and its controlled form fields. */
 .transaction-review { width: min(1080px, calc(100% - 40px)); margin: 0 auto 80px; border: 1px solid var(--border); border-radius: 18px; background: white; }
 .review-header { padding: 24px; }
