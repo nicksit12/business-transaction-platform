@@ -1,0 +1,20 @@
+{
+  "Coffee": [
+    "Starbucks"
+  ],
+  "Groceries": [
+    "Whole Foods"
+  ],
+  "Transportation": [
+    "Uber"
+  ],
+  "Retail": [
+    "Amazon"
+  ],
+  "Fuel": [
+    "Shell"
+  ],
+  "Equipment": [
+    "Home Depot"
+  ]
+}

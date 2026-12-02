@@ -6,7 +6,7 @@ import MerchantSpending from './MerchantSpending'
 import TransactionReview from './TransactionReview'
 import type { Transaction } from './TransactionReview'
 // TypeScript topic: Import the local image so Vite can resolve its URL.
-import brandLogo from './assets/BAQ.jpg'
+
 import './App.css'
 
 // TypeScript topic: The upload response includes a typed array of transaction rows.
@@ -127,7 +127,7 @@ function App() {
         <a className="brand" href="/" aria-label="Ledger home">
           <span className="brand-mark" aria-hidden="true">
             {/* React topic: Use the imported URL in a JSX attribute. */}
-            <img src={brandLogo} alt="" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>
           </span>
           <span>Ledger</span>
         </a>
