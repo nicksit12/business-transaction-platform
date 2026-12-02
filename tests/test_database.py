@@ -12,7 +12,7 @@ from sqlalchemy import select, func
 
 def test_delete_statements(session):
 
-    path = Path(__file__).parent / "data_test" / "chase_account_statement_mock.csv"
+    path = Path(__file__).parent / "fixtures" / "chase_account_statement_mock.csv"
     statement = Statement(original_filename=path.name,file_hash="delete-hash-test")
 
     transactions = CSVReader().read_path(path, statement)
@@ -38,7 +38,7 @@ def test_delete_statements(session):
 
 def test_delete_specified_statement(session):
 
-    path = Path(__file__).parent / "data_test" / "chase_account_statement_mock.csv"
+    path = Path(__file__).parent / "fixtures" / "chase_account_statement_mock.csv"
     statement = Statement(
         original_filename = path.name,
         file_hash = "test-hash"
@@ -46,7 +46,7 @@ def test_delete_specified_statement(session):
     transactions = CSVReader().read_path(path, statement)
     MerchantClassifier(session).classify(transactions)
 
-    path2 = Path(__file__).parent / "data_test" / "chase_transactions_custom_headers.csv"
+    path2 = Path(__file__).parent / "fixtures" / "chase_transactions_custom_headers.csv"
     statement2 = Statement(
         original_filename = path2.name,
         file_hash = "test-hash2"

@@ -69,3 +69,11 @@ by transaction date. Name matching is case-insensitive. A blank or oversized
 name returns `400`; an unknown merchant returns `404`. A known merchant with no
 transactions returns an empty list. URL-encode names containing spaces (for
 example, `Whole%20Foods`).
+
+## Demo data and local privacy
+
+A fresh clone uses the bundled demo merchant configuration when `app/data/merchants.json` is absent. To use a private merchant configuration locally, create that ignored file with a JSON object mapping category names to lists of merchant names. The SQLite database is created locally. Test CSV fixtures in `tests/fixtures/` contain invented transaction descriptions, dates and amounts; never replace them with real financial records. Keep real statements, exports, credentials and database files out of Git. The API is intended for local development; do not expose it publicly with real financial data.
+
+## Frontend development
+
+In a separate terminal, run `python -m app.db.create_tables` and `python -m app.scripts.seed_merchants` before starting the backend if using a fresh database. Then run `cd frontend/frontend`, `npm ci`, and `npm run dev`. Build with `npm run build`.
