@@ -7,6 +7,8 @@ export default defineConfig({
   server: {
     proxy: {
       '/statements': 'http://127.0.0.1:8000',
+      // #RELEASE 3: Forward merchant spending requests to the API.
+      '/merchants': 'http://127.0.0.1:8000',
     },
   },
 })

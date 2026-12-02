@@ -177,3 +177,34 @@ def test_get_merchant_transactions_returns_not_found(client):
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Merchant not found."}
+
+
+#RELEASE 3: Verify spending across statements, including a credit and an unrelated merchant.
+def test_get_merchant_spending_across_statements(client):
+    statement_rows = {
+        "first.csv": "STARBUCKS STORE 12,2026-08-01,-5.25\nWHOLE FOODS,2026-08-02,-64.12\n",
+        "second.csv": "STARBUCKS,2026-09-01,-10.10\nSTARBUCKS,2026-09-02,2.00\n",
+    }
+    for filename, rows in statement_rows.items():
+        response = client.post(
+            "/statements/upload",
+            files={"file": (filename, "description,transaction_date,amount\n" + rows, "text/csv")},
+        )
+        assert response.status_code == 201
+
+    response = client.get("/merchants/spending", params={"merchant_name": "  sTaRbUcKs  "})
+
+    assert response.status_code == 200
+    assert response.json() == {"merchant": "Starbucks", "total_spent": "13.35"}
+
+
+#RELEASE 3: Distinguish an empty spending history from an invalid or unknown name.
+def test_get_merchant_spending_without_matching_transactions(client):
+    endpoint = "/merchants/spending"
+    response = client.get(endpoint, params={"merchant_name": "Amazon"})
+
+    assert response.status_code == 200
+    assert response.json() == {"merchant": "Amazon", "total_spent": "0.00"}
+    assert client.get(endpoint, params={"merchant_name": "Star"}).status_code == 404
+    assert client.get(endpoint, params={"merchant_name": "   "}).status_code == 400
+    assert client.get(endpoint, params={"merchant_name": "a" * 201}).status_code == 400
